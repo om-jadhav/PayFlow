@@ -7,6 +7,7 @@ import "dotenv/config";
 import authRoutes from "./routes/authRoutes.js";
 import { authorize } from "./middleware/roleMiddleware.js";
 import { protect } from "./middleware/authMiddleware.js";
+import employeeRoutes from "./routes/employeeRoutes.js";
 
 const app = express();
 
@@ -46,6 +47,8 @@ app.get("/", (req, res) => {
 });
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/employees", employeeRoutes);
 
 // Temporary RBAC testing route
 app.get(
