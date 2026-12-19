@@ -299,3 +299,68 @@ export const markPayrollAsPaid = async (id, adminId) => {
 
     return payroll;
 };
+
+export const adjustPayroll = async (id, data, adminId) => {
+    const payroll = await Payroll.findById(id);
+
+    if (!payroll) {
+        const error = new Error("Payroll record not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    if (payroll.status !== "draft") {
+        const error = new Error(
+            "Only draft payroll records can be adjusted"
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Update only the fields provided
+    const { basic, hra, allowances, bonus, deductions } = data;
+
+    if (basic !== undefined) payroll.earnings.basic = basic;
+    if (hra !== undefined) payroll.earnings.hra = hra;
+    if (allowances !== undefined) payroll.earnings.allowances = allowances;
+    if (bonus !== undefined) payroll.earnings.bonus = bonus;
+    if (deductions !== undefined) payroll.deductions = deductions;
+
+    // Recalculate salary
+    payroll.grossSalary = roundMoney(
+        payroll.earnings.basic +
+        payroll.earnings.hra +
+        payroll.earnings.allowances +
+        payroll.earnings.bonus
+    );
+
+    payroll.netSalary = roundMoney(
+        payroll.grossSalary - payroll.deductions
+    );
+
+    if (payroll.netSalary < 0) {
+        const error = new Error(
+            "Deductions cannot exceed gross salary"
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    await payroll.save();
+
+    // Record adjustment in audit logs
+    await logAuditAction({
+        performedBy: adminId,
+        action: "adjust",
+        targetType: "Payroll",
+        targetId: payroll._id,
+        details: {
+            adjustedFields: data,
+            grossSalary: payroll.grossSalary,
+            deductions: payroll.deductions,
+            netSalary: payroll.netSalary
+        }
+    });
+
+    return payroll;
+};

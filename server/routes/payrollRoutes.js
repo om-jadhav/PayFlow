@@ -4,12 +4,16 @@ import {
     fetchPayrollHistory,
     fetchPayrollById,
     approvePayrollRecord,
-    markPayrollPaid
+    markPayrollPaid,
+    adjustPayrollRecord
 } from "../controllers/payrollController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import { validate } from "../middleware/validateMiddleware.js";
-import { generatePayrollSchema } from "../validators/payrollValidator.js";
+import {
+    generatePayrollSchema,
+    adjustPayrollSchema
+} from "../validators/payrollValidator.js";
 
 
 const router = express.Router();
@@ -25,5 +29,9 @@ router.post(
     validate(generatePayrollSchema),
     generatePayroll
 );
-
+router.patch(
+    "/:id/adjust",
+    validate(adjustPayrollSchema),
+    adjustPayrollRecord
+);
 export default router;
