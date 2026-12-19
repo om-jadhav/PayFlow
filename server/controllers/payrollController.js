@@ -1,8 +1,9 @@
-
 import {
     generateMonthlyPayroll,
     getPayrollHistory,
-    getPayrollById
+    getPayrollById,
+    approvePayroll,
+    markPayrollAsPaid
 } from "../services/payrollService.js";
 
 export const generatePayroll = async (req, res, next) => {
@@ -66,6 +67,56 @@ export const fetchPayrollById = async (req, res, next) => {
 
         res.status(200).json({
             success: true,
+            payroll
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+
+export const approvePayrollRecord = async (req, res, next) => {
+    try {
+        const payroll = await approvePayroll(
+            req.params.id,
+            req.user._id
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Payroll approved successfully",
+            payroll
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+
+export const markPayrollPaid = async (req, res, next) => {
+    try {
+        const payroll = await markPayrollAsPaid(
+            req.params.id,
+            req.user._id
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Payroll marked as paid successfully",
             payroll
         });
 

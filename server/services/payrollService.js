@@ -1,6 +1,7 @@
 
 import Employee from "../models/Employee.js";
 import Payroll from "../models/Payroll.js";
+import { logAuditAction } from "./auditService.js";
 
 const roundMoney = (amount) => {
     return Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -190,6 +191,111 @@ export const getPayrollById = async (id) => {
         error.statusCode = 404;
         throw error;
     }
+
+    return payroll;
+};
+
+export const approvePayroll = async (id, adminId) => {
+    // Only draft payroll can be approved
+    const payroll = await Payroll.findOneAndUpdate(
+        {
+            _id: id,
+            status: "draft"
+        },
+        {
+            $set: {
+                status: "approved",
+                approvedBy: adminId
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!payroll) {
+        const existingPayroll = await Payroll.findById(id);
+
+        if (!existingPayroll) {
+            const error = new Error("Payroll record not found");
+            error.statusCode = 404;
+            throw error;
+        }
+
+        const error = new Error(
+            `Cannot approve payroll with status: ${existingPayroll.status}`
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Record approval in audit logs
+    await logAuditAction({
+        performedBy: adminId,
+        action: "approve",
+        targetType: "Payroll",
+        targetId: payroll._id,
+        details: {
+            employee: payroll.employee,
+            month: payroll.month,
+            year: payroll.year,
+            netSalary: payroll.netSalary,
+            status: "approved"
+        }
+    });
+
+    return payroll;
+};
+
+export const markPayrollAsPaid = async (id, adminId) => {
+    const payroll = await Payroll.findOneAndUpdate(
+        {
+            _id: id,
+            status: "approved"
+        },
+        {
+            $set: {
+                status: "paid",
+                paidAt: new Date()
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!payroll) {
+        const existingPayroll = await Payroll.findById(id);
+
+        if (!existingPayroll) {
+            const error = new Error("Payroll record not found");
+            error.statusCode = 404;
+            throw error;
+        }
+
+        const error = new Error(
+            `Cannot mark payroll as paid with status: ${existingPayroll.status}`
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    await logAuditAction({
+        performedBy: adminId,
+        action: "mark_paid",
+        targetType: "Payroll",
+        targetId: payroll._id,
+        details: {
+            employee: payroll.employee,
+            month: payroll.month,
+            year: payroll.year,
+            netSalary: payroll.netSalary,
+            status: "paid",
+            paidAt: payroll.paidAt
+        }
+    });
 
     return payroll;
 };

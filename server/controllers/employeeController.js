@@ -8,7 +8,7 @@ import {
 
 export const addEmployee = async (req, res, next) => {
     try {
-        const result = await createEmployee(req.body);
+        const result = await createEmployee(req.body, req.user._id);
 
         res.status(201).json({
             success: true,
@@ -67,7 +67,8 @@ export const editEmployee = async (req, res, next) => {
     try {
         const employee = await updateEmployee(
             req.params.id,
-            req.body
+            req.body,
+            req.user._id
         );
 
         res.status(200).json({
@@ -90,7 +91,7 @@ export const editEmployee = async (req, res, next) => {
 
 export const deactivateEmployeeAccount = async (req, res, next) => {
     try {
-        const employee = await deactivateEmployee(req.params.id);
+        const employee = await deactivateEmployee(req.params.id, req.user._id);
 
         res.status(200).json({
             success: true,

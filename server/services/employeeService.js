@@ -1,8 +1,8 @@
-
 import Employee from "../models/Employee.js";
 import User from "../models/User.js";
+import { logAuditAction } from "./auditService.js";
 
-export const createEmployee = async (data) => {
+export const createEmployee = async (data, performedBy) => {
     const normalizedEmail = data.email.toLowerCase().trim();
 
     // Check both collections for duplicate email
@@ -52,6 +52,19 @@ export const createEmployee = async (data) => {
             password: data.password,
             role: "employee",
             employee: employee._id
+        });
+
+        // Audit log for employee creation
+        await logAuditAction({
+            performedBy: performedBy,
+            action: "create",
+            targetType: "Employee",
+            targetId: employee._id,
+            details: {
+                employeeCode: employee.employeeCode,
+                fullName: employee.fullName,
+                email: employee.email
+            }
         });
 
         return {
@@ -130,6 +143,7 @@ export const getAllEmployees = async (query) => {
         }
     };
 };
+
 export const getEmployeeById = async (id) => {
     const employee = await Employee.findById(id).select("-__v");
 
@@ -142,7 +156,7 @@ export const getEmployeeById = async (id) => {
     return employee;
 };
 
-export const updateEmployee = async (id, data) => {
+export const updateEmployee = async (id, data, performedBy) => {
     const employee = await Employee.findById(id);
 
     if (!employee) {
@@ -221,13 +235,25 @@ export const updateEmployee = async (id, data) => {
         user.isActive = true;
     }
 
+    // Audit log for employee update
+    await logAuditAction({
+        performedBy: performedBy,
+        action: "update",
+        targetType: "Employee",
+        targetId: employee._id,
+        details: {
+            ...employeeFields,
+            salary: employee.salary
+        }
+    });
+
     await employee.save();
     await user.save();
 
     return employee;
 };
 
-export const deactivateEmployee = async (id) => {
+export const deactivateEmployee = async (id, performedBy) => {
     const employee = await Employee.findById(id);
 
     if (!employee) {
@@ -252,6 +278,19 @@ export const deactivateEmployee = async (id) => {
 
     employee.status = "inactive";
     user.isActive = false;
+
+    // Audit log for employee deactivation
+    await logAuditAction({
+        performedBy: performedBy,
+        action: "deactivate",
+        targetType: "Employee",
+        targetId: employee._id,
+        details: {
+            employeeCode: employee.employeeCode,
+            fullName: employee.fullName,
+            status: "inactive"
+        }
+    });
 
     await employee.save();
     await user.save();

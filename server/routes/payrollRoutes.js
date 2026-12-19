@@ -1,7 +1,11 @@
-
 import express from "express";
-
-import { generatePayroll, fetchPayrollHistory, fetchPayrollById } from "../controllers/payrollController.js";
+import {
+    generatePayroll,
+    fetchPayrollHistory,
+    fetchPayrollById,
+    approvePayrollRecord,
+    markPayrollPaid
+} from "../controllers/payrollController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import { validate } from "../middleware/validateMiddleware.js";
@@ -14,6 +18,8 @@ const router = express.Router();
 router.use(protect, authorize("admin"));
 router.get("/", fetchPayrollHistory);
 router.get("/:id", fetchPayrollById);
+router.patch("/:id/approve", approvePayrollRecord);
+router.patch("/:id/pay", markPayrollPaid);
 router.post(
     "/generate",
     validate(generatePayrollSchema),
