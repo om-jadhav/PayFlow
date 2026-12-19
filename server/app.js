@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import { authorize } from "./middleware/roleMiddleware.js";
 import { protect } from "./middleware/authMiddleware.js";
 import employeeRoutes from "./routes/employeeRoutes.js";
+import payrollRoutes from "./routes/payrollRoutes.js";
 
 const app = express();
 
@@ -62,7 +63,7 @@ app.get(
         });
     }
 );
-
+app.use("/api/payroll", payrollRoutes);
 app.get(
     "/api/employee-test",
     protect,

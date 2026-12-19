@@ -1,0 +1,82 @@
+
+import {
+    generateMonthlyPayroll,
+    getPayrollHistory,
+    getPayrollById
+} from "../services/payrollService.js";
+
+export const generatePayroll = async (req, res, next) => {
+    try {
+        const { month, year } = req.body;
+
+        const result = await generateMonthlyPayroll(
+            month,
+            year,
+            req.user._id
+        );
+
+        res.status(201).json({
+            success: true,
+            message: "Payroll generated successfully",
+            ...result
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Duplicate payroll record detected"
+            });
+        }
+
+        next(error);
+    }
+};
+
+export const fetchPayrollHistory = async (req, res, next) => {
+    try {
+        const result = await getPayrollHistory(req.query);
+
+        res.status(200).json({
+            success: true,
+            ...result
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+export const fetchPayrollById = async (req, res, next) => {
+    try {
+        const payroll = await getPayrollById(req.params.id);
+
+        res.status(200).json({
+            success: true,
+            payroll
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
