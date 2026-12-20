@@ -4,7 +4,9 @@ import {
     getPayrollById,
     approvePayroll,
     markPayrollAsPaid,
-    adjustPayroll
+    adjustPayroll,
+    getMyPayrollHistory,
+    getMyPayrollById
 } from "../services/payrollService.js";
 
 export const generatePayroll = async (req, res, next) => {
@@ -144,6 +146,67 @@ export const adjustPayrollRecord = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: "Payroll adjusted successfully",
+            payroll
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+export const fetchMyPayrollHistory = async (req, res, next) => {
+    try {
+        if (!req.user.employee) {
+            return res.status(403).json({
+                success: false,
+                message: "Employee account is not linked to an employee record"
+            });
+        }
+
+        const result = await getMyPayrollHistory(
+            req.query,
+            req.user.employee
+        );
+
+        return res.status(200).json({
+            success: true,
+            ...result
+        });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+
+export const fetchMyPayrollById = async (req, res, next) => {
+    try {
+        if (!req.user.employee) {
+            return res.status(403).json({
+                success: false,
+                message: "Employee account is not linked to an employee record"
+            });
+        }
+
+        const payroll = await getMyPayrollById(
+            req.params.id,
+            req.user.employee
+        );
+
+        return res.status(200).json({
+            success: true,
             payroll
         });
 

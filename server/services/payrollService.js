@@ -364,3 +364,84 @@ export const adjustPayroll = async (id, data, adminId) => {
 
     return payroll;
 };
+
+export const getMyPayrollHistory = async (query, employeeId) => {
+    const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+    const limit = Math.min(
+        100,
+        Math.max(1, Number.parseInt(query.limit, 10) || 10)
+    );
+
+    const filter = {
+        employee: employeeId
+    };
+
+    if (query.month) {
+        const month = Number(query.month);
+
+        if (!Number.isInteger(month) || month < 1 || month > 12) {
+            const error = new Error("Invalid month");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        filter.month = month;
+    }
+
+    if (query.year) {
+        const year = Number(query.year);
+
+        if (!Number.isInteger(year) || year < 2020) {
+            const error = new Error("Invalid year");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        filter.year = year;
+    }
+
+    if (query.status) {
+        if (!["draft", "approved", "paid"].includes(query.status)) {
+            const error = new Error("Invalid payroll status");
+            error.statusCode = 400;
+            throw error;
+        }
+
+        filter.status = query.status;
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [payrolls, total] = await Promise.all([
+        Payroll.find(filter)
+            .sort({ year: -1, month: -1, createdAt: -1 })
+            .skip(skip)
+            .limit(limit),
+
+        Payroll.countDocuments(filter)
+    ]);
+
+    return {
+        payrolls,
+        pagination: {
+            currentPage: page,
+            totalPages: Math.ceil(total / limit),
+            totalRecords: total,
+            limit
+        }
+    };
+};
+export const getMyPayrollById = async (id, employeeId) => {
+    const payroll = await Payroll.findOne({
+        _id: id,
+        employee: employeeId
+    });
+
+    if (!payroll) {
+        const error = new Error("Payroll record not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return payroll;
+};
