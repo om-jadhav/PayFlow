@@ -9,6 +9,7 @@ import { authorize } from "./middleware/roleMiddleware.js";
 import { protect } from "./middleware/authMiddleware.js";
 import employeeRoutes from "./routes/employeeRoutes.js";
 import payrollRoutes from "./routes/payrollRoutes.js";
+import auditRoutes from "./routes/auditRoutes.js";
 
 const app = express();
 
@@ -48,7 +49,6 @@ app.get("/", (req, res) => {
 });
 // Authentication routes
 app.use("/api/auth", authRoutes);
-app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 
 // Temporary RBAC testing route
@@ -75,5 +75,5 @@ app.get(
         });
     }
 );
-
+app.use("/api/audit-logs", auditRoutes);
 export default app;
