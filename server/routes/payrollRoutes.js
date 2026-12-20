@@ -8,7 +8,9 @@ import {
     markPayrollPaid,
     adjustPayrollRecord,
     fetchMyPayrollHistory,
-    fetchMyPayrollById
+    fetchMyPayrollById,
+    downloadAdminPayslip,
+    downloadMyPayslip
 } from "../controllers/payrollController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -37,8 +39,16 @@ router.get(
     fetchMyPayrollById
 );
 
+router.get(
+    "/my/:id/payslip",
+    protect,
+    authorize("employee"),
+    downloadMyPayslip
+);
+
 // Admin-only payroll routes
 router.use(protect, authorize("admin"));
+router.get("/:id/payslip", downloadAdminPayslip);
 
 router.get("/", fetchPayrollHistory);
 router.get("/:id", fetchPayrollById);

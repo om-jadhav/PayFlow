@@ -6,8 +6,11 @@ import {
     markPayrollAsPaid,
     adjustPayroll,
     getMyPayrollHistory,
-    getMyPayrollById
+    getMyPayrollById,
+    getPayslipForAdmin,
+    getMyPayslip
 } from "../services/payrollService.js";
+import { generatePayslipPDF } from "../services/payslipService.js";
 
 export const generatePayroll = async (req, res, next) => {
     try {
@@ -209,6 +212,51 @@ export const fetchMyPayrollById = async (req, res, next) => {
             success: true,
             payroll
         });
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+export const downloadAdminPayslip = async (req, res, next) => {
+    try {
+        const payroll = await getPayslipForAdmin(req.params.id);
+
+        generatePayslipPDF(payroll, res);
+
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        next(error);
+    }
+};
+
+export const downloadMyPayslip = async (req, res, next) => {
+    try {
+        if (!req.user.employee) {
+            return res.status(403).json({
+                success: false,
+                message: "Employee account is not linked to an employee record"
+            });
+        }
+
+        const payroll = await getMyPayslip(
+            req.params.id,
+            req.user.employee
+        );
+
+        generatePayslipPDF(payroll, res);
 
     } catch (error) {
         if (error.statusCode) {

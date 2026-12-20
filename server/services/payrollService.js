@@ -445,3 +445,32 @@ export const getMyPayrollById = async (id, employeeId) => {
 
     return payroll;
 };
+// Admin can retrieve any payroll for payslip generation
+export const getPayslipForAdmin = async (id) => {
+    const payroll = await Payroll.findById(id);
+
+    if (!payroll) {
+        const error = new Error("Payroll record not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return payroll;
+};
+
+// Employee can retrieve only their own paid payroll
+export const getMyPayslip = async (id, employeeId) => {
+    const payroll = await Payroll.findOne({
+        _id: id,
+        employee: employeeId,
+        status: "paid"
+    });
+
+    if (!payroll) {
+        const error = new Error("Paid payslip not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return payroll;
+};
