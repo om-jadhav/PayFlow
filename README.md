@@ -24,20 +24,62 @@ PayFlow is a full-stack payroll management application. Admins manage employees 
 - **PDF generation:** PDFKit
 
 ## Architecture
+PayFlow is a React single-page app talking to a layered Express REST API backed by MongoDB. In development, Vite proxies `/api` to the backend.
+ 
 ```mermaid
-flowchart LR
-  A[React client] -->|/api requests with cookie| B[Express routes]
-  B --> C[Auth, role and validation middleware]
-  C --> D[Controllers and services]
-  D --> E[(MongoDB)]
+flowchart TB
+  U([Admin / Employee])
+  subgraph Client["Frontend · React + Vite"]
+    P[Pages: Login, Dashboard, Employees, Payroll, Audit log]
+    W[API client: fetch with cookies]
+    P --> W
+  end
+  subgraph Server["Backend · Node.js + Express"]
+    S[Helmet · CORS · Rate limiter]
+    R[Routes: auth, employees, payroll, audit logs]
+    M[Middleware: JWT auth, role check, Zod validation]
+    C[Controllers]
+    B[Services: auth, employee, payroll, payslip, audit]
+    S --> R --> M --> C --> B
+  end
+  DB[(MongoDB via Mongoose)]
+  PDF[PDFKit payslip]
+  U --> P
+  W -->|HTTP /api| S
+  B --> DB
+  B --> PDF
 ```
-Payroll moves through three stages: **draft → approved → paid**.
-
+ 
+### Request flow
+```mermaid
+sequenceDiagram
+  actor A as Admin
+  participant F as React app
+  participant API as Express API
+  participant DB as MongoDB
+  A->>F: Sign in
+  F->>API: POST /api/auth/login
+  API->>DB: Find user, verify password hash
+  API-->>F: JWT in cookie
+  A->>F: Generate payroll
+  F->>API: POST /api/payroll/generate (cookie)
+  API->>API: Check token, role and input
+  API->>DB: Save draft records
+  API-->>F: Result message
 ```
-client/   React frontend
-server/   config, controllers, middleware, models, routes, services, validators
+ 
+### Payroll lifecycle
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Draft: Generate
+  Draft --> Draft: Adjust
+  Draft --> Approved: Approve
+  Approved --> Paid: Mark as paid
+  Paid --> [*]
 ```
-
+Employees can download a payslip only once a record is **Paid**.
+ 
 ## Setup
 You need Node.js (a current LTS release) and a MongoDB database (local or Atlas).
 
@@ -79,7 +121,7 @@ Open http://localhost:5173 and sign in with your admin account.
 ## Screenshots
 | Sign in | Dashboard |
 |---|---|
-| ![Sign in](screenshots/login.png) | ![Dashboard](screenshots/dashboard.png) |
+| ![Sign in](screenshots/loginpage.png) | ![Dashboard](screenshots/dashboard.png) |
 
 | Employees | Payroll (dark mode) |
 |---|---|
