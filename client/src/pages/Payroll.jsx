@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
+import { fetchAll } from "../fetchAll";
 import { useList, Table, Pager, Modal, Status, money, MONTHS } from "../ui";
 
 export default function Payroll({ admin }) {
@@ -21,6 +22,27 @@ export default function Payroll({ admin }) {
     await api(`/payroll/${edit._id}/adjust`, "PATCH", Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Number(x)])));
     list.load();
   }
+  async function exportCsv() {
+    setNote("");
+    try {
+      const rows = await fetchAll(`${base}?status=${status}`, "payrolls");
+      if (!rows.length) return setNote("No records to export.");
+      // Quote every cell and neutralise spreadsheet formulas
+      const cell = v => {
+        const text = String(v ?? "");
+        return `"${(/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
+      };
+      const csv = [
+        ["Code", "Name", "Department", "Month", "Year", "Gross", "Deductions", "Net", "Status"],
+        ...rows.map(p => [p.employeeSnapshot.employeeCode, p.employeeSnapshot.fullName, p.employeeSnapshot.department,
+          MONTHS[p.month - 1], p.year, p.grossSalary, p.deductions, p.netSalary, p.status])
+      ].map(r => r.map(cell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "payroll.csv"; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setNote(e.message); }
+  }
 
   return <>
     <h1>{admin ? "Payroll" : "My payslips"}</h1>
@@ -30,9 +52,12 @@ export default function Payroll({ admin }) {
       <button className="primary">Generate payroll</button>
     </form>}
     {note && <p role="status" className="note">{note}</p>}
-    <select value={status} aria-label="Filter by status" onChange={e => { setStatus(e.target.value); setPage(1); }}>
-      <option value="">All statuses</option><option value="draft">Draft</option><option value="approved">Approved</option><option value="paid">Paid</option>
-    </select>
+    <div className="row between">
+      <select value={status} aria-label="Filter by status" onChange={e => { setStatus(e.target.value); setPage(1); }}>
+        <option value="">All statuses</option><option value="draft">Draft</option><option value="approved">Approved</option><option value="paid">Paid</option>
+      </select>
+      <button onClick={exportCsv}>Export CSV</button>
+    </div>
     <Table state={list} rows={list.data?.payrolls} head={[admin ? "Employee" : "Period", "Gross", "Deductions", "Net pay", "Status", "Actions"]}>
       {p => <tr key={p._id}>
         <td><b>{admin ? p.employeeSnapshot.fullName : `${MONTHS[p.month - 1]} ${p.year}`}</b>

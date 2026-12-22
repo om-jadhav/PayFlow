@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api } from "./api";
+import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import Payroll from "./pages/Payroll";
 import Audit from "./pages/Audit";
@@ -52,7 +53,8 @@ function App() {
   if (user === undefined) return <p className="muted">Loading…</p>;
   if (!user) return <Login onLogin={u => { setTab(0); setUser(u); }} />;
   const admin = user.role === "admin";
-  const tabs = admin ? ["Employees", "Payroll", "Audit log"] : ["My payslips"];
+  const tabs = admin ? ["Dashboard", "Employees", "Payroll", "Audit log"] : ["My payslips"];
+  const pages = admin ? [<Dashboard />, <Employees />, <Payroll admin />, <Audit />] : [<Payroll />];
   async function logout() {
     try { await api("/auth/logout", "POST"); setUser(null); } catch (e) { alert(e.message); }
   }
@@ -62,7 +64,7 @@ function App() {
       <nav>{tabs.map((t, i) => <button key={t} className={i === tab ? "on" : ""} onClick={() => setTab(i)}>{t}</button>)}</nav>
       <div className="foot"><span>{user.name}</span><ThemeButton /><button onClick={logout}>Sign out</button></div>
     </aside>
-    <main><div className="page" key={tab}>{!admin ? <Payroll /> : tab === 0 ? <Employees /> : tab === 1 ? <Payroll admin /> : <Audit />}</div></main>
+    <main><div className="page" key={tab}>{pages[tab]}</div></main>
   </div>;
 }
 

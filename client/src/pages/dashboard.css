@@ -1,0 +1,7 @@
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stats .card{animation:rise .4s ease backwards}
+.stats strong{display:block;font-size:26px;color:var(--strong)}
+.bar{display:grid;grid-template-columns:minmax(80px,160px) 1fr auto;gap:12px;align-items:center}
+.bar div{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brown);border-radius:99px;animation:grow .8s ease backwards}
+@keyframes grow{from{width:0}}
